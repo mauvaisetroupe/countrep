@@ -69,7 +69,7 @@ Côté API, chaque route protégée vérifie le JWT et l'existence de l'utilisat
 
 ## Interface
 
-- Écrans : aujourd'hui (calendrier, sélection d'exercice, saisie), journal, statistiques, profil et réglages.
+- Écrans : saisie (sélection d'exercice, « Autre exercice… » dans tout le catalogue, fenêtre de saisie avec jour et heure ; un autre jour qu'aujourd'hui est surligné et gardé pour les saisies suivantes), journal, statistiques, profil et réglages. Une séance démarre aujourd'hui ; son jour se change dans l'en-tête de la séance en cours ou dans l'aperçu.
 - Thème clair ou sombre par des variables CSS (ADR 0010) : jamais de couleur en dur.
 - Français et anglais (ADR 0009) : jamais de texte en dur, `t()` et `src/i18n/fr.ts`, `en.ts`.
 

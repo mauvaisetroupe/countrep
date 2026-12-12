@@ -2,25 +2,44 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ExerciseUnit } from '../units'
+import type { LocalSet } from '../db'
+import CalendarSheet from './CalendarSheet.vue'
+import { dayShort, todayKey } from '../dayLabel'
 
-// Fenêtre de saisie d'une série : heure, nombre de répétitions (ou de
-// secondes pour un exercice à la durée), ajout rapide. Utilisée en mode
-// exercice et en mode séance.
+// Fenêtre de saisie d'une série : jour, heure, nombre de répétitions (ou
+// de secondes pour un exercice à la durée), ajout rapide. Utilisée en mode
+// exercice (jour modifiable : `sets` pour les totaux du calendrier) et en
+// mode séance (jour de la séance, affiché seulement).
 const props = defineProps<{
   exerciseId: string
   exerciseName: string
   unit?: ExerciseUnit
   date: string
+  sets?: LocalSet[]
   // Valeur proposée (objectif de la séance), vide sinon
   initialReps?: number | null
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const emit = defineEmits<{
   close: []
   save: [payload: { reps: number, time: string }]
+  'update:date': [date: string]
 }>()
+
+const showCalendar = ref(false)
+const isToday = computed(() => props.date === todayKey())
+
+const dateLabel = computed(() => {
+  void locale.value
+  return dayShort(props.date)
+})
+
+const pickDate = (date: string) => {
+  showCalendar.value = false
+  emit('update:date', date)
+}
 
 // Heure actuelle au format HH:MM
 const getCurrentTime = () => {
@@ -77,22 +96,36 @@ const save = () => {
         @error="imageAvailable = false"
       />
 
-      <!-- Date sélectionnée -->
-      <div class="text-center text-sm text-fg-secondary">
-        {{ date }}
-      </div>
+      <!-- Jour et heure du set. Un autre jour qu'aujourd'hui est surligné :
+           on voit d'un coup d'œil qu'on saisit pour un autre jour. -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <span class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+            {{ t('addReps.date') }}
+          </span>
+          <component
+            :is="sets ? 'button' : 'div'"
+            :type="sets ? 'button' : undefined"
+            class="flex w-full items-center justify-between gap-1 rounded-xl px-4 py-3 text-left text-lg font-semibold"
+            :class="isToday ? 'bg-surface-alt text-fg' : 'bg-warning-soft text-warning'"
+            @click="sets && (showCalendar = true)"
+          >
+            <span class="truncate">{{ dateLabel }}</span>
+            <span v-if="sets" class="text-xs opacity-70">▾</span>
+          </component>
+        </div>
 
-      <!-- Heure du set -->
-      <label class="block">
-        <span class="mb-1.5 block text-xs font-semibold text-fg-secondary">
-          {{ t('addReps.time') }}
-        </span>
-        <input
-          type="time"
-          v-model="time"
-          class="w-full rounded-xl bg-surface-alt px-4 py-3 text-lg font-semibold text-fg outline-none focus:ring-2 focus:ring-primary"
-        />
-      </label>
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+            {{ t('addReps.time') }}
+          </span>
+          <input
+            type="time"
+            v-model="time"
+            class="w-full rounded-xl bg-surface-alt px-4 py-3 text-lg font-semibold text-fg outline-none focus:ring-2 focus:ring-primary"
+          />
+        </label>
+      </div>
 
       <!-- Question -->
       <p class="text-sm font-medium text-fg text-center">
@@ -145,4 +178,14 @@ const save = () => {
 
     </div>
   </div>
+
+  <CalendarSheet
+    v-if="showCalendar && sets"
+    :sets="sets"
+    :selected-date="date"
+    :selected-exercise="exerciseId"
+    :unit="unit"
+    @close="showCalendar = false"
+    @pick="pickDate"
+  />
 </template>

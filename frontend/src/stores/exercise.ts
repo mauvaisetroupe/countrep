@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { todayKey } from '../dayLabel'
 
 const EXERCISE_KEY = 'countrep.selectedExercise'
 const MODE_KEY = 'countrep.homeMode'
@@ -14,6 +15,10 @@ const LEGACY_WORKOUT_MODE = 'routine'
 // Mode de l'écran d'accueil : un exercice au fil de la journée,
 // ou une séance complète
 export type HomeMode = 'exercise' | 'workout'
+
+// Au-delà de cette absence (application en arrière-plan), les saisies
+// reviennent sur aujourd'hui
+const LOG_DATE_TTL = 60 * 60 * 1000
 
 const persist = (key: string, value: string | null) => {
   if (value) {
@@ -67,12 +72,32 @@ export const useExerciseStore = defineStore('exercise', () => {
     persist(WORKOUT_KEY, id)
   }
 
+  // Jour des saisies du mode exercice, null pour aujourd'hui. Gardé pour
+  // les saisies suivantes (plusieurs exercices faits hier), mais pas dans
+  // localStorage : l'application rouverte repart d'aujourd'hui.
+  const logDate = ref<string | null>(null)
+
+  const setLogDate = (date: string | null) => {
+    logDate.value = date && date < todayKey() ? date : null
+  }
+
+  let hiddenAt = 0
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenAt = Date.now()
+    } else if (Date.now() - hiddenAt > LOG_DATE_TTL) {
+      logDate.value = null
+    }
+  })
+
   return {
     selectedExercise,
     mode,
     selectedWorkout,
+    logDate,
     setExercise,
     setMode,
-    setWorkout
+    setWorkout,
+    setLogDate
   }
 })

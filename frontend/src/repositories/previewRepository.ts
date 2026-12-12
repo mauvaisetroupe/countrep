@@ -35,7 +35,7 @@ export const previewRepository = {
   // jamais envoyé au serveur (il reste une création, ou disparaît).
   async commitEdit(
     preview: LocalPreview,
-    changed: { id: string, reps: number, time: string }[],
+    changed: { id: string, reps: number, time: string, date: string }[],
     created: LocalSet[],
     removedIds: string[]
   ): Promise<void> {
@@ -46,11 +46,16 @@ export const previewRepository = {
         const existing = await db.sets.get(change.id)
         if (!existing || existing.deletedAt) continue
         // Inchangé : pas de mise à jour à synchroniser
-        if (existing.reps === change.reps && existing.time.slice(0, 5) === change.time.slice(0, 5)) continue
+        if (
+          existing.reps === change.reps &&
+          existing.time.slice(0, 5) === change.time.slice(0, 5) &&
+          existing.date === change.date
+        ) continue
 
         await db.sets.update(change.id, {
           reps: change.reps,
           time: change.time,
+          date: change.date,
           updatedAt: now,
           syncStatus: 'pending',
           syncOperation: existing.syncOperation === 'create' ? 'create' : 'update'

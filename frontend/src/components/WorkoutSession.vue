@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AddRepsModal from './AddRepsModal.vue'
+import CalendarSheet from './CalendarSheet.vue'
 import ExerciseTile from './ExerciseTile.vue'
 import WorkoutCard from './WorkoutCard.vue'
 import { useWorkouts } from '../composables/useWorkouts'
@@ -11,6 +12,8 @@ import { useExerciseUnits } from '../composables/useExerciseUnits'
 import type { ExerciseUnit } from '../units'
 import { useI18n } from 'vue-i18n'
 import { exerciseName } from '../i18n'
+import type { LocalSet } from '../db'
+import { dayShort, todayKey } from '../dayLabel'
 
 // Mode séance de l'écran d'accueil : un bouton par exercice, avec son
 // avancement. Les saisies vont dans la séance en cours (preview), qu'on
@@ -18,14 +21,16 @@ import { exerciseName } from '../i18n'
 
 const props = defineProps<{
   date: string
+  // Totaux par jour du calendrier (jour de la séance)
+  sets: LocalSet[]
 }>()
 
 const MAX_ROUNDS_AT_ONCE = 50
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const exerciseStore = useExerciseStore()
-const { preview, counts, load, start, addEntries, discard } = usePreview()
+const { preview, counts, load, start, addEntries, setDate, discard } = usePreview()
 const { unitOf } = useExerciseUnits()
 
 // Une séance démarrée avant les unités (ADR 0008), ou la copie locale des
@@ -44,6 +49,20 @@ const selectedWorkout = computed(() =>
 // Une séance en cours impose sa séance (copie figée au démarrage) et sa date
 const current = computed(() => preview.value?.workout ?? selectedWorkout.value)
 const sessionDate = computed(() => preview.value?.date ?? props.date)
+
+// Jour de la séance, modifiable pendant la séance (et dans l'aperçu),
+// surligné si ce n'est pas aujourd'hui
+const sessionDay = computed(() => {
+  void locale.value
+  return dayShort(sessionDate.value)
+})
+const isToday = computed(() => sessionDate.value === todayKey())
+const showCalendar = ref(false)
+
+const pickDate = async (date: string) => {
+  showCalendar.value = false
+  await setDate(date)
+}
 
 const doneCount = (position: number) => counts.value[position] ?? 0
 
@@ -169,7 +188,7 @@ onMounted(async () => {
       @click="minimized = false"
     >
       <div class="min-w-0">
-        <p class="text-xs opacity-90">{{ t(preview.editing ? 'session.editing' : 'session.inProgress', { date: preview.date }) }}</p>
+        <p class="text-xs opacity-90">{{ t(preview.editing ? 'session.editing' : 'session.inProgress', { date: sessionDay }) }}</p>
         <p class="text-base font-bold truncate">{{ preview.workout.name }}</p>
       </div>
       <span class="shrink-0 text-sm font-semibold">
@@ -228,7 +247,15 @@ onMounted(async () => {
 
           <div class="min-w-0 flex-1 text-center">
             <p class="text-base font-bold text-fg truncate">{{ current.name }}</p>
-            <p class="text-xs text-fg-secondary">{{ sessionDate }}</p>
+            <button
+              type="button"
+              class="mt-0.5 rounded-lg px-2 py-0.5 text-xs font-semibold"
+              :class="isToday ? 'text-fg-secondary' : 'bg-warning-soft text-warning'"
+              :aria-label="t('dayNavigator.pick')"
+              @click="showCalendar = true"
+            >
+              {{ sessionDay }} <span class="opacity-70">▾</span>
+            </button>
           </div>
 
           <span class="shrink-0 rounded-full bg-surface-alt px-3 py-1 text-sm font-bold text-fg">
@@ -316,6 +343,15 @@ onMounted(async () => {
       :initial-reps="modalExercise.reps"
       @close="modalPosition = null"
       @save="saveOne"
+    />
+
+    <CalendarSheet
+      v-if="showCalendar && preview"
+      :sets="sets"
+      :selected-date="sessionDate"
+      :selected-exercise="null"
+      @close="showCalendar = false"
+      @pick="pickDate"
     />
 
   </div>

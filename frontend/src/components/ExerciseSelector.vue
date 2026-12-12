@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { ApiExercise } from '../api/exercises'
-import { CATALOG } from '../catalog'
-import { useUserExercises } from '../composables/useUserExercises'
+import { CATALOG, catalogExercise } from '../catalog'
+import { MAX_EXERCISES, useUserExercises } from '../composables/useUserExercises'
 import type { LocalSet } from '../db'
 import { useI18n } from 'vue-i18n'
 import { exerciseName } from '../i18n'
@@ -18,13 +18,17 @@ const props = withDefaults(
     // Filtre discret (Journal, Stats) : une puce qui ouvre la liste,
     // au lieu des boutons de l'écran Saisie
     compact?: boolean
+    // Écran Saisie : « Autre exercice… » pour choisir dans tout le
+    // catalogue un exercice hors de la sélection (ponctuel)
+    other?: boolean
   }>(),
   {
     modelValue: null,
     required: true,
     source: 'user',
     sets: () => [],
-    compact: false
+    compact: false,
+    other: false
   }
 )
 
@@ -37,7 +41,7 @@ const { t } = useI18n()
 const exercises = ref<ApiExercise[]>([])
 const catalog = ref<ApiExercise[]>(CATALOG)
 const loading = ref(false)
-const { userExercises, load: loadUserExercises } = useUserExercises()
+const { exerciseIds, userExercises, load: loadUserExercises, save: saveUserExercises } = useUserExercises()
 
 // Exercices déjà saisis, du plus pratiqué au moins pratiqué
 const exercisesFromSets = () => {
@@ -68,10 +72,18 @@ const selectedExercise = computed({
   }
 })
 
+// Exercice choisi par « Autre exercice… » : hors de la liste, affiché
+// en plus tant qu'il est sélectionné
+const otherExercise = computed(() => {
+  if (!props.other || !selectedExercise.value) return undefined
+  if (exercises.value.some(exercise => exercise.id === selectedExercise.value)) return undefined
+  return catalogExercise(selectedExercise.value)
+})
+
 // Pour une sélection obligatoire, on sélectionne le premier exercice
 // si la sélection actuelle n'existe plus
 const ensureValidSelection = () => {
-  if (!props.required) return
+  if (!props.required || otherExercise.value) return
 
   const currentExists = exercises.value.some(
     exercise => exercise.id === selectedExercise.value
@@ -126,8 +138,50 @@ const currentExercise = computed(() => {
 
   return exercises.value.find(
     exercise => exercise.id === selectedExercise.value
-  )
+  ) ?? otherExercise.value
 })
+
+// ============================================================
+// AUTRE EXERCICE : recherche dans tout le catalogue
+// ============================================================
+
+const showOther = ref(false)
+const search = ref('')
+
+// Sans accents ni majuscules : « developpe » trouve « Développé »
+const normalize = (text: string) =>
+  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+
+const otherCandidates = computed(() => {
+  const query = normalize(search.value.trim())
+
+  return catalog.value
+    .filter(exercise => !exerciseIds.value.includes(exercise.id))
+    .filter(exercise =>
+      !query ||
+      [exercise.id, exercise.nameFr, exercise.nameEn].some(text => text && normalize(text).includes(query))
+    )
+    .sort((a, b) => exerciseName(a).localeCompare(exerciseName(b)))
+})
+
+const openOther = () => {
+  search.value = ''
+  showOther.value = true
+}
+
+const pickOther = (id: string) => {
+  selectedExercise.value = id
+  showOther.value = false
+}
+
+const canAddOther = computed(() =>
+  !!otherExercise.value && exerciseIds.value.length < MAX_EXERCISES
+)
+
+const addOtherToMine = async () => {
+  if (!otherExercise.value) return
+  await saveUserExercises([...exerciseIds.value, otherExercise.value.id])
+}
 
 onMounted(() => {
   loadExercises()
@@ -184,6 +238,22 @@ watch(() => props.sets, () => {
       >
         <span>{{ ex.id }}</span>
       </button>
+
+      <span
+        v-if="otherExercise"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-base font-medium bg-primary text-on-primary"
+      >
+        {{ otherExercise.id }}
+      </span>
+
+      <button
+        v-if="other"
+        type="button"
+        class="px-3 py-1.5 rounded-xl text-base font-medium border border-dashed border-line-strong text-fg-secondary"
+        @click="openOther"
+      >
+        {{ t('selector.other') }}
+      </button>
     </div>
 
     <p
@@ -191,6 +261,14 @@ watch(() => props.sets, () => {
       class="px-5 text-base font-medium text-primary mt-0.5"
     >
       {{ exerciseName(currentExercise) }}
+      <button
+        v-if="canAddOther"
+        type="button"
+        class="ml-2 text-sm font-medium text-fg-secondary underline"
+        @click="addOtherToMine"
+      >
+        {{ t('selector.addToMine') }}
+      </button>
     </p>
 
     <p
@@ -200,6 +278,59 @@ watch(() => props.sets, () => {
       {{ t('selector.all') }}
     </p>
   </template>
+
+  <!-- Autre exercice : tout le catalogue, avec recherche -->
+  <Teleport to="body">
+    <div
+      v-if="showOther"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-overlay backdrop-blur-xs sm:items-center sm:p-4"
+      @click.self="showOther = false"
+    >
+      <div class="w-full max-w-md h-[80dvh] flex flex-col rounded-t-[32px] bg-card p-6 shadow-2xl sm:rounded-xl">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-lg font-bold text-fg">
+            {{ t('selector.other') }}
+          </h3>
+          <button
+            type="button"
+            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-alt text-fg-secondary"
+            :aria-label="t('common.close')"
+            @click="showOther = false"
+          >
+            ✕
+          </button>
+        </div>
+
+        <input
+          v-model="search"
+          type="search"
+          :placeholder="t('selector.search')"
+          class="mt-4 w-full rounded-xl bg-surface-alt px-4 py-3 text-base text-fg outline-none focus:ring-2 focus:ring-primary placeholder:text-fg-muted"
+        />
+
+        <div class="mt-3 -mx-2 flex-1 overflow-y-auto">
+          <button
+            v-for="ex in otherCandidates"
+            :key="ex.id"
+            type="button"
+            class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-[15px]"
+            :class="selectedExercise === ex.id ? 'bg-primary-soft font-semibold text-primary' : 'text-fg'"
+            @click="pickOther(ex.id)"
+          >
+            <span class="min-w-0 truncate">{{ exerciseName(ex) }}</span>
+            <span class="shrink-0 text-xs text-fg-muted">{{ ex.id }}</span>
+          </button>
+
+          <p
+            v-if="otherCandidates.length === 0"
+            class="px-3 py-6 text-center text-sm text-fg-muted"
+          >
+            {{ t('selector.noResult') }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 
   <!-- Tous les exercices -->
   <Teleport to="body">

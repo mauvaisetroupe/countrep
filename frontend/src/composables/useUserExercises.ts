@@ -7,6 +7,9 @@ import { onLocalDataChanged, syncUserExercises } from '../services/dataSync'
 // Sélection d'exercices du mode Exercice, locale (ADR 0014), partagée
 // par tous les écrans. Les exercices viennent du catalogue embarqué.
 
+// Taille maximale de la sélection, à garder égale à celle du backend
+export const MAX_EXERCISES = 10
+
 const exerciseIds = ref<string[]>([])
 const loaded = ref(false)
 

@@ -7,20 +7,17 @@ import { useSets } from '../composables/useSets'
 import { syncSet } from '../services/sync'
 import { useExerciseStore, type HomeMode } from '../stores/exercise'
 import type { LocalSet } from '../db'
-import { useUserExercises } from '../composables/useUserExercises'
-import TodayCalendar from '../components/TodayCalendar.vue'
-import DayNavigator from '../components/DayNavigator.vue'
 import JournalDay from '../components/JournalDay.vue'
 import LocalDataBanner from '../components/LocalDataBanner.vue'
 import { useI18n } from 'vue-i18n'
 import { exerciseName } from '../i18n'
 import { formatAmount } from '../units'
+import { catalogExercise } from '../catalog'
+import { dayDate, dayName, todayKey } from '../dayLabel'
 
 const exerciseStore = useExerciseStore()
-// Sélection locale (ADR 0014)
-const { userExercises, load: loadUserExercises } = useUserExercises()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const modes = computed<{ value: HomeMode, label: string }[]>(() => [
   { value: 'exercise', label: t('today.modeExercise') },
@@ -32,49 +29,30 @@ const selectedExerciseName = computed(() => {
     return ''
   }
 
+  // Exercice de la sélection ou « Autre exercice… » : tout le catalogue
   return (
-    exerciseName(
-      userExercises.value.find(
-        exercise => exercise.id === exerciseStore.selectedExercise
-      )
-    ) ||
+    exerciseName(catalogExercise(exerciseStore.selectedExercise)) ||
     exerciseStore.selectedExercise
   )
 })
 
 const selectedExerciseUnit = computed(() =>
-  userExercises.value.find(
-    exercise => exercise.id === exerciseStore.selectedExercise
-  )?.unit ?? 'reps'
+  catalogExercise(exerciseStore.selectedExercise ?? '')?.unit ?? 'reps'
 )
 
 // ============================================================
-// DATE : aujourd'hui par défaut, ‹ › ou calendrier en fenêtre
+// DATE : aujourd'hui, ou le jour choisi dans la fenêtre de saisie
+// (gardé pour les saisies suivantes, voir le store)
 // ============================================================
 
-const now = new Date()
+const selectedDate = computed(() => exerciseStore.logDate ?? todayKey())
 
-// Formater une date au format YYYY-MM-DD
-const formatDate = (
-  year: number,
-  monthIndex: number,
-  day: number
-) => {
-  return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-}
-
-const todayKey = formatDate(now.getFullYear(), now.getMonth(), now.getDate())
-
-// Date actuellement sélectionnée
-const selectedDate = ref(todayKey)
-
-const showCalendar = ref(false)
-
-// Jour choisi dans le calendrier : pas de saisie dans le futur
-const pickDate = (date: string) => {
-  selectedDate.value = date > todayKey ? todayKey : date
-  showCalendar.value = false
-}
+const otherDayLabel = computed(() => {
+  void locale.value
+  return exerciseStore.logDate
+    ? `${dayName(exerciseStore.logDate)}, ${dayDate(exerciseStore.logDate)}`
+    : ''
+})
 
 // ============================================================
 // WORKOUTS
@@ -174,14 +152,12 @@ const saveExercise = async ({ reps, time }: { reps: number, time: string }) => {
     .filter(set => !set.deletedAt && set.exercise === exerciseId && set.date === selectedDate.value)
     .reduce((sum, set) => sum + set.reps, 0)
 
-  showSnackbar(t(selectedDate.value === todayKey ? 'log.savedToday' : 'log.savedDay', {
+  showSnackbar(t(selectedDate.value === todayKey() ? 'log.savedToday' : 'log.savedDay', {
     amount: formatAmount(reps, selectedExerciseUnit.value),
     name: selectedExerciseName.value,
     total: formatAmount(dayTotal, selectedExerciseUnit.value)
   }))
 }
-
-loadUserExercises()
 </script>
 
 <template>
@@ -218,26 +194,38 @@ loadUserExercises()
   <LocalDataBanner />
 
   <!-- ========================================================
-       DATE (les deux modes) : un appui ouvre le calendrier
-  ========================================================= -->
-
-  <div class="px-3 pb-3">
-    <DayNavigator
-      v-model="selectedDate"
-      @open="showCalendar = true"
-    />
-  </div>
-
-  <!-- ========================================================
        MODE SÉANCE
   ========================================================= -->
 
+  <!-- Mode séance : démarrée aujourd'hui, le jour se change pendant
+       la séance (en-tête) ou dans l'aperçu avant d'enregistrer -->
   <WorkoutSession
     v-if="exerciseStore.mode === 'workout'"
-    :date="selectedDate"
+    :date="todayKey()"
+    :sets="sets"
   />
 
   <template v-else>
+
+  <!-- ========================================================
+       AUTRE JOUR : rappel surligné tant que les saisies ne vont
+       pas sur aujourd'hui (le jour se choisit dans la fenêtre)
+  ========================================================= -->
+
+  <div
+    v-if="exerciseStore.logDate"
+    class="mx-5 mb-4 flex items-center justify-between gap-3 rounded-xl bg-warning-soft px-4 py-2.5 text-warning"
+  >
+    <span class="min-w-0 truncate text-sm font-semibold">{{ otherDayLabel }}</span>
+    <button
+      type="button"
+      class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+      :aria-label="t('today.backToToday')"
+      @click="exerciseStore.setLogDate(null)"
+    >
+      ✕
+    </button>
+  </div>
 
   <!-- ========================================================
        SÉLECTEUR D'EXERCICES
@@ -245,6 +233,7 @@ loadUserExercises()
 
   <ExerciseSelector
     :model-value="exerciseStore.selectedExercise"
+    other
     @update:model-value="exerciseStore.setExercise"
   />
 
@@ -293,34 +282,13 @@ loadUserExercises()
     :exercise-name="selectedExerciseName"
     :unit="selectedExerciseUnit"
     :date="selectedDate"
+    :sets="sets"
+    @update:date="exerciseStore.setLogDate"
     @close="showModal = false"
     @save="saveExercise"
   />
 
   </template>
-
-  <!-- ========================================================
-          CALENDRIER (fenêtre du bas) : sauter à un autre jour
-      ========================================================= -->
-
-  <Teleport to="body">
-    <div
-      v-if="showCalendar"
-      class="fixed inset-0 z-50 flex items-end justify-center bg-overlay backdrop-blur-xs sm:items-center sm:p-4"
-      @click.self="showCalendar = false"
-    >
-      <div class="w-full max-w-md rounded-t-[32px] bg-card px-3 pt-4 pb-6 shadow-2xl sm:rounded-xl">
-        <TodayCalendar
-          :sets="sets"
-          :selected-date="selectedDate"
-          :selected-exercise="exerciseStore.mode === 'exercise' ? exerciseStore.selectedExercise : null"
-          :unit="selectedExerciseUnit"
-          :months-after="0"
-          @pick="pickDate"
-        />
-      </div>
-    </div>
-  </Teleport>
 
   <!-- ========================================================
           BANDEAU DE CONFIRMATION

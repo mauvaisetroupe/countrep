@@ -137,11 +137,16 @@ const messages = {
   },
   "selector": {
     "all": "Tous les exercices",
-    "title": "Exercices"
+    "title": "Exercices",
+    "other": "Autre exercice…",
+    "search": "Rechercher un exercice",
+    "noResult": "Aucun exercice trouvé",
+    "addToMine": "Ajouter à mes exercices"
   },
   "addReps": {
     "title": "Ajouter {name}",
     "illustration": "Illustration de {name}",
+    "date": "Jour",
     "time": "Heure",
     "questionSeconds": "Combien de secondes de {name} avez-vous tenu ?",
     "questionReps": "Combien de {name} avez-vous fait ?",
@@ -167,7 +172,8 @@ const messages = {
   },
   "today": {
     "modeExercise": "Exercice",
-    "modeWorkout": "Séance"
+    "modeWorkout": "Séance",
+    "backToToday": "Revenir à aujourd'hui"
   },
   "workoutCard": {
     "rounds": "{n} série | {n} séries",

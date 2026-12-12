@@ -6,13 +6,18 @@ import { useExerciseUnits } from '../composables/useExerciseUnits'
 import { formatAmount, unitLabel, type ExerciseUnit } from '../units'
 import { useI18n } from 'vue-i18n'
 import { exerciseName } from '../i18n'
+import CalendarSheet from '../components/CalendarSheet.vue'
+import { useSets } from '../composables/useSets'
+import { dayShort, todayKey } from '../dayLabel'
 
 // Aperçu de la séance en cours : relire, corriger, puis enregistrer
 // (les séries partent dans le journal) ou abandonner.
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
-const { preview, loaded, grid, load, updateReps, removeEntry, removeRound, discard, commit } = usePreview()
+const { preview, loaded, grid, load, updateReps, removeEntry, removeRound, setDate, discard, commit } = usePreview()
+// Totaux par jour du calendrier
+const { sets } = useSets()
 const { unitOf } = useExerciseUnits()
 
 // Unité de l'exercice à cette position (copie de la séance, sinon catalogue)
@@ -22,6 +27,19 @@ const unitAt = (position: number): ExerciseUnit => {
 }
 
 const saving = ref(false)
+
+// Jour de la séance : surligné si ce n'est pas aujourd'hui
+const showCalendar = ref(false)
+
+const dateLabel = computed(() => {
+  void locale.value
+  return preview.value ? dayShort(preview.value.date) : ''
+})
+
+const pickDate = async (date: string) => {
+  showCalendar.value = false
+  await setDate(date)
+}
 
 // Saisies en cours de modification (texte du champ)
 const editedReps = ref<Record<string, string>>({})
@@ -115,8 +133,17 @@ onMounted(load)
         {{ t(preview?.editing ? 'preview.editTitle' : 'preview.title') }}
       </h1>
 
-      <p v-if="preview" class="mt-1 text-sm text-fg-secondary">
-        {{ preview.workout.name }} · {{ preview.date }}
+      <p v-if="preview" class="mt-1 flex items-center gap-2 text-sm text-fg-secondary">
+        <span class="min-w-0 truncate">{{ preview.workout.name }}</span>
+        <button
+          type="button"
+          class="shrink-0 rounded-lg px-2.5 py-1 font-semibold"
+          :class="preview.date === todayKey() ? 'bg-surface-alt text-fg' : 'bg-warning-soft text-warning'"
+          :aria-label="t('dayNavigator.pick')"
+          @click="showCalendar = true"
+        >
+          {{ dateLabel }} <span class="text-xs opacity-70">▾</span>
+        </button>
       </p>
     </header>
 
@@ -252,6 +279,15 @@ onMounted(load)
       </template>
 
     </main>
+
+    <CalendarSheet
+      v-if="showCalendar && preview"
+      :sets="sets"
+      :selected-date="preview.date"
+      :selected-exercise="null"
+      @close="showCalendar = false"
+      @pick="pickDate"
+    />
 
   </div>
 </template>

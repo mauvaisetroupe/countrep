@@ -2,14 +2,12 @@
 import { computed, onMounted, ref } from 'vue'
 import type { ApiExercise } from '../api/exercises'
 import { CATALOG } from '../catalog'
-import { useUserExercises } from '../composables/useUserExercises'
+import { MAX_EXERCISES, useUserExercises } from '../composables/useUserExercises'
 import { useSets } from '../composables/useSets'
 import { VueDraggable } from 'vue-draggable-plus'
 import { reorderOptions } from '../reorder'
 import { useI18n } from 'vue-i18n'
 import { exerciseAltName, exerciseName } from '../i18n'
-
-const MAX_EXERCISES = 10
 
 const { t } = useI18n()
 // Catalogue embarqué, sélection locale (ADR 0014) : rien ne passe par

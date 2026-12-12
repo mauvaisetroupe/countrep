@@ -139,11 +139,16 @@ const messages: typeof fr = {
   },
   "selector": {
     "all": "All exercises",
-    "title": "Exercises"
+    "title": "Exercises",
+    "other": "Other exercise…",
+    "search": "Search an exercise",
+    "noResult": "No exercise found",
+    "addToMine": "Add to my exercises"
   },
   "addReps": {
     "title": "Add {name}",
     "illustration": "Illustration of {name}",
+    "date": "Day",
     "time": "Time",
     "questionSeconds": "How many seconds of {name} did you hold?",
     "questionReps": "How many {name} did you do?",
@@ -169,7 +174,8 @@ const messages: typeof fr = {
   },
   "today": {
     "modeExercise": "Exercise",
-    "modeWorkout": "Workout"
+    "modeWorkout": "Workout",
+    "backToToday": "Back to today"
   },
   "workoutCard": {
     "rounds": "{n} round | {n} rounds",

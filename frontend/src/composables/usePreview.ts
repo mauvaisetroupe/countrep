@@ -140,6 +140,14 @@ export function usePreview() {
     })
   }
 
+  // Jour de la séance, modifiable dans l'aperçu avant d'enregistrer
+  // (séance saisie après coup, ou séance rouverte à déplacer)
+  const setDate = async (date: string) => {
+    if (!preview.value || preview.value.date === date) return
+
+    await persist({ ...preview.value, date })
+  }
+
   const discard = async () => {
     if (!preview.value) return
 
@@ -233,7 +241,7 @@ export function usePreview() {
         plain(current),
         entries
           .filter(entry => entry.setId)
-          .map(entry => ({ id: entry.setId!, reps: entry.reps, time: entry.time })),
+          .map(entry => ({ id: entry.setId!, reps: entry.reps, time: entry.time, date: current.date })),
         created,
         current.editing.originalSetIds.filter(id => !kept.has(id))
       )
@@ -261,6 +269,7 @@ export function usePreview() {
     updateReps,
     removeEntry,
     removeRound,
+    setDate,
     discard,
     openForEdit,
     commit
