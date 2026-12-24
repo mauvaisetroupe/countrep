@@ -1,0 +1,36 @@
+Avec bande élastique (26)
+- band-hip-abduction : Abduction de la hanche
+- band-lateral-raise : Élévation latérale avec bande élastique
+- band-standing-chest-press-anchor : Développé poitrine avec bande élastique (point d'ancrage)
+- band-standing-chest-press-under-feet : Développé poitrine avec bande élastique (élastique sous les pieds)
+- banded-hip-hinge : Bascule de hanches avec élastique
+- bent-over-row-band-front : Tirage buste penché avec élastique
+- bird-dog-band : Bird dog avec élastique
+- curl-to-press-band : Curl + développé avec bande élastique
+- good-morning-band : Good Morning avec bande élastique
+- incline-band-chest-fly : Écarté incliné vers le bas avec bande élastique
+- jump-squat-band : Squat sauté avec élastique
+- leg-curl-band : Leg curl avec bande élastique
+- leg-extension-band : Leg extension avec élastique
+- leg-press-band : Leg press avec élastique
+- resistance-band-pull-apart : Écarté avec bande élastique
+- reverse-lunge-band : Fente arrière
+- single-arm-banded-chest-fly : Écarté horizontal unilatéral avec bande
+- standing-banded-row-anchor : Tirage horizontal debout avec bande élastique (point d'ancrage)
+- sumo-deadlift-high-pull-band : Soulevé de terre + tirage
+
+Haltères (14)
+- concentration-curl : Curl concentration
+- dumbbell-bench-press : Développé couché haltères
+- dumbbell-bent-over-row : Rowing haltères buste penché
+- dumbbell-curl : Curl biceps haltères
+- dumbbell-fly : Écarté couché haltères
+- dumbbell-front-raise : Élévation frontale haltères
+- dumbbell-lateral-raise : Élévation latérale haltères
+- dumbbell-overhead-triceps-extension : Extension triceps au-dessus de la tête haltère
+- dumbbell-reverse-fly : Oiseau haltères
+- dumbbell-shoulder-press : Développé militaire haltères
+- dumbbell-shrug : Shrug haltères
+- hammer-curl : Curl marteau
+- one-arm-dumbbell-row : Rowing unilatéral haltère
+
