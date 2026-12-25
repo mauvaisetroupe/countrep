@@ -343,6 +343,20 @@
     "unit": "seconds"
   },
   {
+    "id": "pull-up",
+    "nameEn": "Pull-Up",
+    "nameFr": "Traction",
+    "liftmanualUrl": "https://liftmanual.com/pull-up/",
+    "unit": "reps"
+  },
+  {
+    "id": "pull-up-neutral",
+    "nameEn": "Neutral Grip Pull-Up",
+    "nameFr": "Traction – prise neutre",
+    "liftmanualUrl": "https://liftmanual.com/shoulder-width-neutral-grip-pull-up/",
+    "unit": "reps"
+  },
+  {
     "id": "push-up",
     "nameEn": "Push-Up",
     "nameFr": "Pompe",
@@ -445,6 +459,13 @@
     "nameEn": "Supinated High Bar Inverted Row",
     "nameFr": "Traction inversée ou australienne – supination",
     "liftmanualUrl": "https://liftmanual.com/supinated-grip-inverted-row/",
+    "unit": "reps"
+  },
+  {
+    "id": "supinated-pull-up",
+    "nameEn": "Reverse Grip Pull-Up",
+    "nameFr": "Traction – supination",
+    "liftmanualUrl": "https://liftmanual.com/reverse-grip-pull-up/",
     "unit": "reps"
   },
   {
